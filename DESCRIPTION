@@ -1,6 +1,6 @@
 Package: argvet
 Title: Reusable Argument Validators Evaluated in the Caller's Frame
-Version: 0.0.1
+Version: 0.0.2
 Authors@R: 
     person("Yuxi", "Yang", , "15364051195@163.com", role = c("aut", "cre"))
 Description: Builds validator functions from a block of code. When called,
