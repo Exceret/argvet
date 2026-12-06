@@ -14,7 +14,7 @@ of rules.
 ## Usage
 
 ``` r
-make_arg_validator(expr)
+make_arg_validator(expr, writeback = TRUE)
 ```
 
 ## Arguments
@@ -32,6 +32,15 @@ make_arg_validator(expr)
   [`rlang::check_dots_empty()`](https://rlang.r-lib.org/reference/check_dots_empty.html),
   [`...length()`](https://rdrr.io/r/base/dots.html) or `..1` behave
   exactly as they would in the calling function.
+
+- writeback:
+
+  Logical. If `TRUE` (the default), `expr` is evaluated in a child of
+  the calling frame and the result is read back after evaluation. If
+  `FALSE`, `expr` is evaluated directly in the calling frame when the
+  writeback scan finds no assignment-like calls. Passing `FALSE` for an
+  expression that may write back is unsafe, so a warning is issued and
+  the safe path is used instead. See the "Fast path option" section.
 
 ## Value
 
@@ -94,6 +103,25 @@ forced by the capture step.
 Passing `env` bypasses the caller lookup and validates the given
 environment instead, which is convenient for validating a list of
 options, a config object, or a `shiny` session environment.
+
+## Fast path option
+
+Setting `options(argvet.check_writeback = TRUE)` makes
+`make_arg_validator()` scan `expr` for assignments when the validator is
+constructed. If the scan finds none, the validator evaluates `expr`
+directly in the caller's frame and skips the child environment and the
+read-back pass, which is faster. The scan is deliberately conservative
+(it treats `for`, [`assign()`](https://rdrr.io/r/base/assign.html),
+[`list2env()`](https://rdrr.io/r/base/list2env.html),
+[`eval()`](https://rdrr.io/r/base/eval.html),
+[`do.call()`](https://rdrr.io/r/base/do.call.html) and similar calls as
+writes), but it is syntactic: it cannot see through called functions or
+`eval(parse(...))`. It also makes
+[`environment()`](https://rdrr.io/r/base/environment.html) inside `expr`
+return the caller's frame rather than a child, and re-reads active
+bindings in an explicitly supplied `env`. The option is `FALSE` by
+default, so every expression is evaluated in a child environment and
+written back unless you opt in.
 
 ## Examples
 

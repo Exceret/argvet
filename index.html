@@ -7,7 +7,7 @@
 <title>Reusable Argument Validators Evaluated in the Caller's Frame • argvet</title>
 <script src="lightswitch.js"></script><script src="deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
-<script src="deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="deps/JetBrains_Mono-0.4.10/font.css" rel="stylesheet">
+<script src="deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="deps/JetBrains_Mono-0.5.0/font.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="Reusable Argument Validators Evaluated in the Caller's Frame">
@@ -22,7 +22,7 @@
 
     <a class="navbar-brand me-2" href="index.html">argvet</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -72,15 +72,12 @@
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># install.packages("pak")</span></span>
 <span><span class="fu">pak</span><span class="fu">::</span><span class="fu"><a href="https://pak.r-lib.org/reference/pak.html" class="external-link">pak</a></span><span class="op">(</span><span class="st">"Exceret/argvet"</span><span class="op">)</span></span></code></pre></div>
-<p>A standalone <a href="https://github.com/WangLabCSU/rpkgkit/blob/main/R/standalone-make_arg_validator.R" class="external-link">R script</a> can be retrieved with <code>usethis::use_standalone()</code>, inplemented in pure R but a little bit slower and cannot handle dots:</p>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu">usethis</span><span class="fu">::</span><span class="fu">use_standalone</span><span class="op">(</span><span class="st">"WangLabCSU/rpkgkit"</span>,<span class="st">"make_arg_validator"</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="example">Example<a class="anchor" aria-label="anchor" href="#example"></a>
 </h2>
 <p>With <code>argvet</code>, you can create a validator function and reuse it in multiple functions. Here, we define a function needs a string <code>name</code> and an integer <code>threads</code>:</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://exceret.github.io/argvet/">argvet</a></span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">name</span>, <span class="va">threads</span> <span class="op">=</span> <span class="fl">2</span><span class="op">)</span> <span class="op">{</span></span>
@@ -97,7 +94,7 @@
 <span><span class="fu">fit</span><span class="op">(</span><span class="st">"my_model"</span>, threads <span class="op">=</span> <span class="fl">4L</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Fitting model my_model with 4 threads.</span></span></code></pre></div>
 <p>Usually if we want to reuse the same checks in multiple functions, a new function is needed. As the number of checks grows, the arguments passing between functions becomes tedious:</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">check_fit</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span></span>
 <span>  <span class="va">name</span>,</span>
 <span>  <span class="va">threads</span>,</span>
@@ -136,7 +133,7 @@
 <span><span class="fu">fit_v2</span><span class="op">(</span><span class="st">"my_model"</span>, threads <span class="op">=</span> <span class="fl">4L</span>, arg_1 <span class="op">=</span> <span class="fl">1</span>, arg_2 <span class="op">=</span> <span class="fl">2</span>, arg_3 <span class="op">=</span> <span class="fl">3</span>, arg_4 <span class="op">=</span> <span class="fl">4</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Fitting model my_model with 4 threads.</span></span></code></pre></div>
 <p>With <code>argvet</code>, it is much easier to maintain:</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">check_fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/make_arg_validator.html">make_arg_validator</a></span><span class="op">(</span><span class="op">{</span></span>
 <span>  <span class="co"># checks</span></span>
 <span>  <span class="fu">rlang</span><span class="fu">::</span><span class="fu"><a href="https://rlang.r-lib.org/reference/check_dots_empty.html" class="external-link">check_dots_empty</a></span><span class="op">(</span><span class="op">)</span></span>
@@ -166,7 +163,7 @@
 <span><span class="op">}</span></span>
 <span><span class="fu">fit_v2</span><span class="op">(</span><span class="st">"my_model"</span>, threads <span class="op">=</span> <span class="fl">4L</span>, arg_1 <span class="op">=</span> <span class="fl">1</span>, arg_2 <span class="op">=</span> <span class="fl">2</span>, arg_3 <span class="op">=</span> <span class="fl">3</span>, arg_4 <span class="op">=</span> <span class="fl">4</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Fitting model my_model with 4 threads.</span></span></code></pre></div>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># This will fail because there is an extra argument.</span></span>
 <span><span class="fu">fit_v2</span><span class="op">(</span></span>
 <span>  <span class="st">"my_model"</span>,</span>
@@ -186,7 +183,7 @@
 <hr>
 <p><strong>Other packages helps checking is compatible with <code>argvet</code>.</strong></p>
 <p>Here are some examples using <a href="https://github.com/poissonconsulting/chk" class="external-link">chk</a> and <a href="https://github.com/mllg/checkmate" class="external-link">checkmate</a></p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">check_fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/make_arg_validator.html">make_arg_validator</a></span><span class="op">(</span><span class="op">{</span></span>
 <span>  <span class="co"># checks</span></span>
 <span>  <span class="fu">chk</span><span class="fu">::</span><span class="fu"><a href="https://poissonconsulting.github.io/chk/reference/chk_integer.html" class="external-link">chk_integer</a></span><span class="op">(</span><span class="va">threads</span><span class="op">)</span></span>
@@ -203,7 +200,7 @@
 <span></span>
 <span><span class="fu">fit_v2</span><span class="op">(</span><span class="st">"my_model"</span>, threads <span class="op">=</span> <span class="fl">4L</span>, arg_1 <span class="op">=</span> <span class="fl">1</span>, arg_2 <span class="op">=</span> <span class="fl">2</span>, arg_3 <span class="op">=</span> <span class="fl">3</span>, arg_4 <span class="op">=</span> <span class="fl">4</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Fitting model my_model with 4 threads.</span></span></code></pre></div>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">fit_v2</span><span class="op">(</span></span>
 <span>  <span class="st">"my_model"</span>,</span>
 <span>  threads <span class="op">=</span> <span class="fl">4</span>,</span>
@@ -227,9 +224,41 @@
 <span><span class="co">#&gt; Error : Assertion on 'arg_1' failed: Must be of type 'count', not 'double'.</span></span></code></pre></div>
 </div>
 <div class="section level2">
+<h2 id="fast-path">Fast path<a class="anchor" aria-label="anchor" href="#fast-path"></a>
+</h2>
+<p>A scanner <code><a href="reference/expr_need_writback.html">expr_need_writback()</a></code> is used to check if a block needs to be written back to the calling frame. If no writes are found, the fast path can be used (with <code>writeback = FALSE</code>), otherwise a warning message will be printed.</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="reference/expr_need_writback.html">expr_need_writback</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/substitute.html" class="external-link">quote</a></span><span class="op">(</span><span class="va">x</span> <span class="op">+</span> <span class="va">y</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] FALSE</span></span></code></pre></div>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">v</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/make_arg_validator.html">make_arg_validator</a></span><span class="op">(</span></span>
+<span>  <span class="va">x</span> <span class="op">+</span> <span class="va">y</span>,</span>
+<span>  writeback <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">f</span> <span class="op">&lt;-</span> \<span class="op">(</span><span class="va">x</span> <span class="op">=</span> <span class="fl">1</span>, <span class="va">y</span> <span class="op">=</span> <span class="fl">2</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu">v</span><span class="op">(</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/invisible.html" class="external-link">invisible</a></span><span class="op">(</span><span class="va">x</span> <span class="op">+</span> <span class="va">y</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span><span class="fu">f</span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="reference/expr_need_writback.html">expr_need_writback</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/substitute.html" class="external-link">quote</a></span><span class="op">(</span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">v</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/make_arg_validator.html">make_arg_validator</a></span><span class="op">(</span></span>
+<span>  <span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span>,</span>
+<span>  writeback <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span><span class="op">)</span></span>
+<span><span class="co">#&gt; Warning: ✖ The `writeback` argument is set to FALSE, but the expression may write back to the caller's frame. This option is forced to TRUE.</span></span>
+<span><span class="va">f</span> <span class="op">&lt;-</span> \<span class="op">(</span><span class="va">x</span> <span class="op">=</span> <span class="fl">1</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu">v</span><span class="op">(</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/invisible.html" class="external-link">invisible</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span><span class="fu">f</span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+</div>
+<div class="section level2">
 <h2 id="deps">Deps<a class="anchor" aria-label="anchor" href="#deps"></a>
 </h2>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">pak</span><span class="fu">::</span><span class="fu"><a href="https://pak.r-lib.org/reference/local_deps.html" class="external-link">local_deps_tree</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="co"># local::. 0.0.1 [new][bld]                                                 </span></span>
 <span><span class="co"># └─rlang 1.3.0 [new][bld][cmp]</span></span>

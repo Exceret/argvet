@@ -10,13 +10,13 @@ Source:
 [`DESCRIPTION`](https://github.com/Exceret/argvet/blob/main/DESCRIPTION)
 
 Yang Y (2026). *argvet: Reusable Argument Validators Evaluated in the
-Caller's Frame*. R package version 0.0.1,
+Caller's Frame*. R package version 0.0.2,
 <https://exceret.github.io/argvet/>.
 
     @Manual{,
       title = {argvet: Reusable Argument Validators Evaluated in the Caller's Frame},
       author = {Yuxi Yang},
       year = {2026},
-      note = {R package version 0.0.1},
+      note = {R package version 0.0.2},
       url = {https://exceret.github.io/argvet/},
     }

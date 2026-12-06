@@ -17,16 +17,6 @@ You can install the development version of argvet from
 pak::pak("Exceret/argvet")
 ```
 
-A standalone [R
-script](https://github.com/WangLabCSU/rpkgkit/blob/main/R/standalone-make_arg_validator.R)
-can be retrieved with `usethis::use_standalone()`, inplemented in pure R
-but a little bit slower and cannot handle dots:
-
-``` r
-
-usethis::use_standalone("WangLabCSU/rpkgkit","make_arg_validator")
-```
-
 ## Example
 
 With `argvet`, you can create a validator function and reuse it in
@@ -211,6 +201,53 @@ fit_v2(
 #> Error : Assertion on 'arg_1' failed: Must be of type 'count', not 'double'.
 ```
 
+## Fast path
+
+A scanner
+[`expr_need_writback()`](https://exceret.github.io/argvet/reference/expr_need_writback.md)
+is used to check if a block needs to be written back to the calling
+frame. If no writes are found, the fast path can be used (with
+`writeback = FALSE`), otherwise a warning message will be printed.
+
+``` r
+
+expr_need_writback(quote(x + y))
+#> [1] FALSE
+```
+
+``` r
+
+v <- make_arg_validator(
+  x + y,
+  writeback = FALSE
+)
+f <- \(x = 1, y = 2) {
+  v()
+  invisible(x + y)
+}
+f()
+```
+
+``` r
+
+expr_need_writback(quote(x <- as.numeric(x)))
+#> [1] TRUE
+```
+
+``` r
+
+v <- make_arg_validator(
+  x <- as.numeric(x),
+  writeback = FALSE
+)
+#> Warning: ✖ The `writeback` argument is set to FALSE, but the expression may write back to the caller's frame. This option is forced to TRUE.
+f <- \(x = 1) {
+  v()
+  invisible(x)
+}
+f()
+```
+
 ## Deps
 
 ``` r
@@ -234,6 +271,17 @@ Build a reusable validator from a block of validation code.
 
 - [`make_arg_validator()`](https://exceret.github.io/argvet/reference/make_arg_validator.md)
   : Create a Function that Validates and Transforms Caller Arguments
+
+## Writeback helpers
+
+Inspect whether an expression may modify the frame it runs in.
+
+- [`expr_need_writback()`](https://exceret.github.io/argvet/reference/expr_need_writback.md)
+  : Detect Whether an Expression May Write Back
+- [`call_name()`](https://exceret.github.io/argvet/reference/call_name.md)
+  : Resolve the Function Name of a Call Head
+- [`WRITEBACK_OPS`](https://exceret.github.io/argvet/reference/WRITEBACK_OPS.md)
+  : Calls That May Write Back to the Evaluation Frame
 
 # Articles
 
