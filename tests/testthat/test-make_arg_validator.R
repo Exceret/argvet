@@ -225,3 +225,115 @@ test_that("dots helpers see the caller's dots", {
   )
   expect_error(pick(1, 2), "expected two dots", fixed = TRUE)
 })
+
+test_that("the writeback scan is conservative", {
+  expr_need_writeback <- argvet::expr_need_writback
+  expect_false(expr_need_writeback(quote(x + y)))
+  expect_false(expr_need_writeback(quote({
+    if (!is.numeric(x)) {
+      rlang::abort("bad")
+    }
+    rlang::check_dots_empty()
+  })))
+
+  expect_true(expr_need_writeback(quote(x <- x + 1)))
+  expect_true(expr_need_writeback(quote({
+    x <- x + 1
+  })))
+  expect_true(expr_need_writeback(quote(x <<- x + 1)))
+  expect_true(expr_need_writeback(quote(x[1] <- 2)))
+  expect_true(expr_need_writeback(quote(
+    for (i in 1:3) {
+      x
+    }
+  )))
+  expect_true(expr_need_writeback(quote(assign("x", 1))))
+  expect_true(expr_need_writeback(quote(base::assign("x", 1))))
+  expect_true(expr_need_writeback(quote(list2env(list(x = 1)))))
+  expect_true(expr_need_writeback(quote(eval(quote(x <- 1)))))
+  expect_true(expr_need_writeback(quote(base::eval(quote(x <- 1)))))
+  expect_true(expr_need_writeback(quote(rlang::eval_tidy(quote(x <- 1)))))
+  expect_true(expr_need_writeback(quote(do.call(assign, list("x", 1)))))
+})
+
+test_that("the fast path still returns read-only arguments", {
+  old <- options(argvet.check_writeback = TRUE)
+  on.exit(options(old), add = TRUE)
+
+  validate <- make_arg_validator({
+    if (!is.numeric(x) || length(x) != 1L) {
+      rlang::abort("x must be a single number", call = NULL)
+    }
+  })
+  f <- function(x, y = 2) validate()
+
+  expect_identical(f(1), list(x = 1, y = 2))
+  expect_error(f("a"), "x must be a single number", fixed = TRUE)
+})
+
+test_that("the fast path forwards dots", {
+  old <- options(argvet.check_writeback = TRUE)
+  on.exit(options(old), add = TRUE)
+
+  validate <- make_arg_validator({
+    rlang::check_dots_empty()
+  })
+  strict <- function(x, ...) validate()
+
+  expect_identical(strict(1), list(x = 1))
+  expect_error(strict(1, 2), class = "rlib_error_dots_nonempty")
+})
+
+test_that("writeback expressions keep the safe path with the option on", {
+  old <- options(argvet.check_writeback = TRUE)
+  on.exit(options(old), add = TRUE)
+
+  validate <- make_arg_validator({
+    .offset <- .offset + 1L
+  })
+  f <- function(x) {
+    .offset <- 1L
+    validate()
+  }
+
+  out <- f(10)
+  expect_identical(out, list(.offset = 2L, x = 10))
+  expect_identical(names(out), c(".offset", "x"))
+})
+
+test_that("the fast path really skips the child environment", {
+  seen <- NULL
+  probe <- function() {
+    seen <<- parent.frame()
+    NULL
+  }
+
+  old <- options(argvet.check_writeback = TRUE)
+  on.exit(options(old), add = TRUE)
+
+  fast <- make_arg_validator(probe())
+  f <- function() {
+    me <- environment()
+    fast()
+    identical(seen, me)
+  }
+  expect_true(f())
+
+  options(argvet.check_writeback = FALSE)
+  safe <- make_arg_validator(probe())
+  g <- function() {
+    me <- environment()
+    safe()
+    identical(seen, me)
+  }
+  expect_false(g())
+})
+
+test_that(".onLoad installs the writeback option default", {
+  old <- options(argvet.check_writeback = NULL)
+  on.exit(options(old), add = TRUE)
+
+  argvet:::.onLoad(NULL, "argvet")
+
+  expect_false(getOption("argvet.check_writeback"))
+})

@@ -1,5 +1,3 @@
-
-
 <!-- README.md is generated from README.qmd. Please edit that file -->
 
 # argvet
@@ -29,15 +27,6 @@ You can install the development version of argvet from
 ``` r
 # install.packages("pak")
 pak::pak("Exceret/argvet")
-```
-
-A standalone [R
-script](https://github.com/WangLabCSU/rpkgkit/blob/main/R/standalone-make_arg_validator.R)
-can be retrieved with `usethis::use_standalone()`, inplemented in pure R
-but a little bit slower and cannot handle dots:
-
-``` r
-usethis::use_standalone("WangLabCSU/rpkgkit","make_arg_validator")
 ```
 
 ## Example
@@ -216,6 +205,48 @@ fit_v2(
 ) |>
   try()
 #> Error : Assertion on 'arg_1' failed: Must be of type 'count', not 'double'.
+```
+
+## Fast path
+
+A scanner `expr_need_writback()` is used to check if a block needs to be
+written back to the calling frame. If no writes are found, the fast path
+can be used (with `writeback = FALSE`), otherwise a warning message will
+be printed.
+
+``` r
+expr_need_writback(quote(x + y))
+#> [1] FALSE
+```
+
+``` r
+v <- make_arg_validator(
+  x + y,
+  writeback = FALSE
+)
+f <- \(x = 1, y = 2) {
+  v()
+  invisible(x + y)
+}
+f()
+```
+
+``` r
+expr_need_writback(quote(x <- as.numeric(x)))
+#> [1] TRUE
+```
+
+``` r
+v <- make_arg_validator(
+  x <- as.numeric(x),
+  writeback = FALSE
+)
+#> Warning: ✖ The `writeback` argument is set to FALSE, but the expression may write back to the caller's frame. This option is forced to TRUE.
+f <- \(x = 1) {
+  v()
+  invisible(x)
+}
+f()
 ```
 
 ## Deps

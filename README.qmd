@@ -2,6 +2,9 @@
 format:
   gfm:
     default-image-extension: ""
+output:
+  md_document:
+    variant: gfm
 ---
 
 <!-- README.md is generated from README.qmd. Please edit that file -->
@@ -37,12 +40,6 @@ You can install the development version of argvet from [GitHub](https://github.c
 ``` r
 # install.packages("pak")
 pak::pak("Exceret/argvet")
-```
-
-A standalone [R script](https://github.com/WangLabCSU/rpkgkit/blob/main/R/standalone-make_arg_validator.R) can be retrieved with `usethis::use_standalone()`, inplemented in pure R but a little bit slower and cannot handle dots:
-
-```r
-usethis::use_standalone("WangLabCSU/rpkgkit","make_arg_validator")
 ```
 
 ## Example
@@ -203,6 +200,42 @@ fit_v2(
   arg_4 = 4
 ) |>
   try()
+```
+
+## Fast path
+
+A scanner `expr_need_writback()` is used to check if a block needs to be written back to the calling frame. If no writes are found, the fast path can be used (with `writeback = FALSE`), otherwise a warning message will be printed.
+
+```{r}
+expr_need_writback(quote(x + y))
+```
+
+```{r}
+v <- make_arg_validator(
+  x + y,
+  writeback = FALSE
+)
+f <- \(x = 1, y = 2) {
+  v()
+  invisible(x + y)
+}
+f()
+```
+
+```{r}
+expr_need_writback(quote(x <- as.numeric(x)))
+```
+
+```{r}
+v <- make_arg_validator(
+  x <- as.numeric(x),
+  writeback = FALSE
+)
+f <- \(x = 1) {
+  v()
+  invisible(x)
+}
+f()
 ```
 
 ## Deps

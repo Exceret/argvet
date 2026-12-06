@@ -4,7 +4,7 @@
 \alias{make_arg_validator}
 \title{Create a Function that Validates and Transforms Caller Arguments}
 \usage{
-make_arg_validator(expr)
+make_arg_validator(expr, writeback = TRUE)
 }
 \arguments{
 \item{expr}{An unquoted R expression, usually a \code{{ ... }} block. Symbols in
@@ -16,6 +16,13 @@ from the caller remain visible, while package functions should be called
 with \code{::}. The caller's \code{...} is forwarded to that environment as well,
 so dots helpers such as \code{rlang::check_dots_empty()}, \code{...length()} or
 \code{..1} behave exactly as they would in the calling function.}
+
+\item{writeback}{Logical. If \code{TRUE} (the default), \code{expr} is evaluated in a
+child of the calling frame and the result is read back after evaluation.
+If \code{FALSE}, \code{expr} is evaluated directly in the calling frame when the
+writeback scan finds no assignment-like calls. Passing \code{FALSE} for an
+expression that may write back is unsafe, so a warning is issued and the
+safe path is used instead. See the "Fast path option" section.}
 }
 \value{
 \code{make_arg_validator()} returns a validator: a function with a single
@@ -88,6 +95,22 @@ environment instead, which is convenient for validating a list of options,
 a config object, or a \code{shiny} session environment.
 }
 }
+\section{Fast path option}{
+
+Setting \code{options(argvet.check_writeback = TRUE)} makes
+\code{make_arg_validator()} scan \code{expr} for assignments when the validator is
+constructed. If the scan finds none, the validator evaluates \code{expr} directly
+in the caller's frame and skips the child environment and the read-back
+pass, which is faster. The scan is deliberately conservative (it treats
+\code{for}, \code{assign()}, \code{list2env()}, \code{eval()}, \code{do.call()} and similar calls as
+writes), but it is syntactic: it cannot see through called functions or
+\code{eval(parse(...))}. It also makes \code{environment()} inside \code{expr} return the
+caller's frame rather than a child, and re-reads active bindings in an
+explicitly supplied \code{env}. The option is \code{FALSE} by default, so every
+expression is evaluated in a child environment and written back unless you
+opt in.
+}
+
 \examples{
 
 # ---- 1. Check the arguments, then use the validated values ---------------

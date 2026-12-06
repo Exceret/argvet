@@ -12,3 +12,4 @@
 ^\.vscode$
 ^jarl\.toml$
 ^\.clangd$
+^revdep$

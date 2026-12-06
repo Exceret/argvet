@@ -21,6 +21,12 @@
 #'   with `::`. The caller's `...` is forwarded to that environment as well,
 #'   so dots helpers such as `rlang::check_dots_empty()`, `...length()` or
 #'   `..1` behave exactly as they would in the calling function.
+#' @param writeback Logical. If `TRUE` (the default), `expr` is evaluated in a
+#'   child of the calling frame and the result is read back after evaluation.
+#'   If `FALSE`, `expr` is evaluated directly in the calling frame when the
+#'   writeback scan finds no assignment-like calls. Passing `FALSE` for an
+#'   expression that may write back is unsafe, so a warning is issued and the
+#'   safe path is used instead. See the "Fast path option" section.
 #'
 #' @useDynLib argvet, .registration = TRUE
 #'
@@ -77,6 +83,20 @@
 #' Passing `env` bypasses the caller lookup and validates the given
 #' environment instead, which is convenient for validating a list of options,
 #' a config object, or a `shiny` session environment.
+#'
+#' @section Fast path option:
+#' Setting `options(argvet.check_writeback = TRUE)` makes
+#' `make_arg_validator()` scan `expr` for assignments when the validator is
+#' constructed. If the scan finds none, the validator evaluates `expr` directly
+#' in the caller's frame and skips the child environment and the read-back
+#' pass, which is faster. The scan is deliberately conservative (it treats
+#' `for`, `assign()`, `list2env()`, `eval()`, `do.call()` and similar calls as
+#' writes), but it is syntactic: it cannot see through called functions or
+#' `eval(parse(...))`. It also makes `environment()` inside `expr` return the
+#' caller's frame rather than a child, and re-reads active bindings in an
+#' explicitly supplied `env`. The option is `FALSE` by default, so every
+#' expression is evaluated in a child environment and written back unless you
+#' opt in.
 #'
 #' @examples
 #'
@@ -228,9 +248,24 @@
 #'
 #'
 #' @export
-make_arg_validator <- function(expr) {
+make_arg_validator <- function(expr, writeback = TRUE) {
   expr <- substitute(expr)
+
+  # The scan is only needed when the caller asked for the fast path
+  # explicitly, or when the package-wide option enables automatic scanning.
+  # It is deliberately conservative: TRUE means "keep the safe path".
+  if (isFALSE(writeback) || isTRUE(getOption("argvet.check_writeback"))) {
+    if (expr_need_writback(expr)) {
+      rlang::warn(c(
+        x = "The `writeback` argument is set to FALSE, but the expression may write back to the caller's frame. This option is forced to TRUE."
+      ))
+      writeback <- TRUE
+    } else {
+      writeback <- FALSE
+    }
+  }
+
   function(env = rlang::caller_env()) {
-    .Call(C_validate_args, expr, env)
+    .Call(C_validate_args, expr, env, writeback)
   }
 }
