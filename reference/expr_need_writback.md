@@ -41,8 +41,7 @@ registered in `src/init.c`.
 
 ## See also
 
-[`call_name()`](https://exceret.github.io/argvet/reference/call_name.md),
-[`WRITEBACK_OPS`](https://exceret.github.io/argvet/reference/WRITEBACK_OPS.md)
+[`call_name()`](https://exceret.github.io/argvet/reference/call_name.md)
 
 ## Examples
 

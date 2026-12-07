@@ -5,7 +5,9 @@
 Build a reusable validator from a block of validation code.
 
 - [`make_arg_validator()`](https://exceret.github.io/argvet/reference/make_arg_validator.md)
-  : Create a Function that Validates and Transforms Caller Arguments
+  : Validate and Transform the Caller's Arguments In Place
+- [`print(`*`<Argvet>`*`)`](https://exceret.github.io/argvet/reference/print.Argvet.md)
+  : Print Method for Argvet Validators
 
 ## Writeback helpers
 
@@ -15,5 +17,3 @@ Inspect whether an expression may modify the frame it runs in.
   : Detect Whether an Expression May Write Back
 - [`call_name()`](https://exceret.github.io/argvet/reference/call_name.md)
   : Resolve the Function Name of a Call Head
-- [`WRITEBACK_OPS`](https://exceret.github.io/argvet/reference/WRITEBACK_OPS.md)
-  : Calls That May Write Back to the Evaluation Frame

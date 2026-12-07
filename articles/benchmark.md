@@ -61,10 +61,10 @@ stats <- microbenchmark(
 )
 print(stats)
 #> Unit: nanoseconds
-#>             expr  min   lq    mean median     uq   max neval
-#>  argvet_included 3301 3506 3812.31 3610.5 3742.5 13255   100
-#>  argvet_excluded 1794 1885 2189.51 1968.5 2054.5 20639   100
-#>     direct_check  555  599  668.25  622.0  657.0  2552   100
+#>             expr  min     lq    mean median   uq   max neval
+#>  argvet_included 4463 4600.5 4774.14   4671 4762 13037   100
+#>  argvet_excluded 2276 2355.5 2581.91   2413 2458 17157   100
+#>     direct_check  592  643.0  690.42    672  697  2229   100
 ```
 
 ``` r
@@ -330,21 +330,11 @@ f_mixed_container <- make_fit(quote({
   validate_mixed()
   arg_1 + arg_2
 }))
-
-# Two idiomatic ways of consuming the list returned by a validator.
-f_base_used <- make_fit(quote({
-  args <- validate_base()
-  args$arg_1 + args$arg_2
-}))
-f_base_writeback <- make_fit(quote({
-  list2env(validate_base(), envir = environment())
-  arg_1 + arg_2
-}))
-f_chk_writeback <- make_fit(quote({
-  list2env(validate_chk(), envir = environment())
-  arg_1 + arg_2
-}))
 ```
+
+A validator writes any normalised values straight back into the calling
+frame, so the function body keeps using plain `arg_1`, `arg_2`. There is
+no list to unpack.
 
 ### 1. Is the container overhead still visible?
 
@@ -354,25 +344,15 @@ mb_overhead <- microbenchmark(
   no_check = do.call(f_none, heavy_args),
   base_inline = do.call(f_base_inline, heavy_args),
   base_container = do.call(f_base_container, heavy_args),
-  base_container_used = do.call(f_base_used, heavy_args),
-  base_container_writeback = do.call(f_base_writeback, heavy_args),
   times = bm_times,
   unit = "us"
 )
 print(mb_overhead)
 #> Unit: microseconds
-#>                      expr    min      lq      mean  median     uq       max
-#>                  no_check  1.765  2.2295  2.689575  2.4825  2.828    16.833
-#>               base_inline  4.994  5.6045 94.050755  5.8950  6.447 17562.209
-#>            base_container 13.391 14.2085 15.380965 14.8390 15.541    46.174
-#>       base_container_used 13.731 14.5950 15.532485 15.2280 16.095    25.509
-#>  base_container_writeback 14.489 15.2430 16.438400 15.8090 16.593    47.003
-#>  neval
-#>    200
-#>    200
-#>    200
-#>    200
-#>    200
+#>            expr    min      lq     mean  median      uq       max neval
+#>        no_check  1.802  2.0030  2.14845  2.0940  2.2280     4.246   200
+#>     base_inline  5.094  5.3240 93.63439  5.4475  5.5905 17599.672   200
+#>  base_container 12.403 12.7165 13.59368 12.8820 13.2160    33.184   200
 ggplot2::autoplot(mb_overhead)
 ```
 
@@ -385,12 +365,12 @@ What the plot shows:
 - The gap between `base_inline` and `base_container` is the container’s
   *fixed* cost. It comes from listing the caller’s frame, forcing every
   promise, creating a child environment, re-binding all 12 arguments
-  there, and reading them back into a named list. Crucially, it scales
-  with the **number of bindings in the frame**, not with the number of
-  assertions in the rule block.
-- `base_container_used` and `base_container_writeback` add only list
-  indexing and one more round of assignments; they do not pay for a
-  second container.
+  there, and scanning for changed bindings to write back into the
+  caller. Crucially, it scales with the **number of bindings in the
+  frame**, not with the number of assertions in the rule block.
+- The rules here only check values, so nothing is written back. A
+  validator that normalises a value writes it back in place, without
+  building a result list or asking the caller to unpack one.
 - The distributions are right-skewed with occasional GC/JIT outliers,
   which is why the median (not the mean) is the useful statistic, and
   why `autoplot()` is drawn on a log axis.
@@ -410,13 +390,13 @@ cat(sprintf(
   m[["base_inline"]],
   m[["base_container"]]
 ))
-#> no checks: 2.48 us | inline: 5.89 us | container: 14.84 us
+#> no checks: 2.09 us | inline: 5.45 us | container: 12.88 us
 cat(sprintf(
   "container - inline = %+.2f us (%+.1f%% of the inline median)\n",
   delta,
   100 * delta / m[["base_inline"]]
 ))
-#> container - inline = +8.94 us (+151.7% of the inline median)
+#> container - inline = +7.43 us (+136.5% of the inline median)
 p <- wilcox.test(
   mb_overhead$time[mb_overhead$expr == "base_container"],
   mb_overhead$time[mb_overhead$expr == "base_inline"]
@@ -441,17 +421,15 @@ mb_chk <- microbenchmark(
   base_inline = do.call(f_base_inline, heavy_args),
   chk_inline = do.call(f_chk_inline, heavy_args),
   chk_container = do.call(f_chk_container, heavy_args),
-  chk_container_writeback = do.call(f_chk_writeback, heavy_args),
   times = bm_times,
   unit = "us"
 )
 print(mb_chk)
 #> Unit: microseconds
-#>                     expr    min      lq     mean  median      uq      max neval
-#>              base_inline  5.055  5.4450  5.97286  5.6645  5.9425   26.929   200
-#>               chk_inline 23.349 25.2075 46.65486 25.8245 27.2380 4003.739   200
-#>            chk_container 28.942 30.2885 32.03419 30.9640 31.9750   56.553   200
-#>  chk_container_writeback 29.863 31.1405 45.69315 31.7650 32.8965 2611.652   200
+#>           expr    min     lq      mean  median      uq      max neval
+#>    base_inline  5.164  5.637  5.943135  5.8215  6.0380   15.720   200
+#>     chk_inline 24.180 25.444 57.839455 26.0255 26.7605 3990.157   200
+#>  chk_container 28.057 29.035 30.956410 29.8605 30.9840   51.201   200
 ggplot2::autoplot(mb_chk)
 ```
 
@@ -473,10 +451,8 @@ involved. The phenomena are:
   called inside it. Because `chk_inline` is now much larger, the
   *relative* gap collapses. This is the sense in which the container
   overhead becomes negligible under heavy validation.
-- `chk_container_writeback` illustrates the second documented pattern
-  ([`list2env()`](https://rdrr.io/r/base/list2env.html)). Writing the
-  returned list back costs O(number of formals), the same order as
-  building the list in the first place.
+- All `chk` checks are read-only, so the validator leaves the caller’s
+  bindings untouched; normalised values would be written back in place.
 
 ### 3. `checkmate` on its own
 
@@ -493,12 +469,12 @@ mb_checkmate <- microbenchmark(
 )
 print(mb_checkmate)
 #> Unit: microseconds
-#>                 expr    min      lq      mean  median      uq      max neval
-#>          base_inline  4.955  5.8150   6.67183  6.3910  6.9000   22.362   200
-#>     checkmate_inline 47.762 53.0265  89.28606 56.1410 57.7680 3641.391   200
-#>     checkmate_assert 75.594 83.1040 146.24333 86.2355 89.5785 6215.841   200
-#>    checkmate_qassert 20.079 22.0500  39.89754 22.7655 24.0280 3202.140   200
-#>  checkmate_container 53.203 57.9870  61.93337 61.0040 63.2085   97.672   200
+#>                 expr    min      lq       mean  median      uq      max neval
+#>          base_inline  5.271  5.8975   6.776725  6.1970  6.7100   22.665   200
+#>     checkmate_inline 49.694 51.9460  84.497000 54.8060 56.2025 3731.636   200
+#>     checkmate_assert 76.333 79.7570 117.774865 84.1345 87.3345 6117.192   200
+#>    checkmate_qassert 20.384 21.5530  62.241310 22.4555 23.2135 4777.923   200
+#>  checkmate_container 52.770 56.8780  60.396410 58.8285 60.6155   90.004   200
 ggplot2::autoplot(mb_checkmate)
 ```
 
@@ -543,15 +519,15 @@ mb_engines <- microbenchmark(
 )
 print(mb_engines)
 #> Unit: microseconds
-#>                 expr    min      lq     mean  median      uq      max neval
-#>          base_inline  5.010  5.9160  6.49428  6.3685  6.7280   19.271   200
-#>       base_container 13.878 14.7075 16.42044 15.4780 16.7195   66.057   200
-#>           chk_inline 23.723 26.1865 28.00619 27.9180 29.0885   44.537   200
-#>        chk_container 28.879 31.4575 34.40027 33.2990 34.8680   69.808   200
-#>     checkmate_inline 49.042 52.7960 56.63600 55.5545 57.4225  106.502   200
-#>  checkmate_container 53.660 57.5430 61.91249 60.9045 62.9220  112.663   200
-#>         mixed_inline 22.106 23.1855 40.81896 24.9870 26.3675 3149.043   200
-#>      mixed_container 26.573 28.4940 40.68780 30.0360 31.2635 2023.328   200
+#>                 expr    min      lq      mean  median      uq      max neval
+#>          base_inline  5.263  5.7805  6.222865  6.0510  6.3745   19.946   200
+#>       base_container 12.899 13.5105 14.544810 13.8265 14.4480   33.907   200
+#>           chk_inline 24.077 25.1850 26.749585 25.7155 26.6280   44.166   200
+#>        chk_container 27.738 28.7510 30.567655 29.3395 30.3220   48.632   200
+#>     checkmate_inline 49.680 51.1300 54.239900 52.0175 54.6440   97.066   200
+#>  checkmate_container 52.645 54.2015 73.434970 55.2860 57.0165 3316.163   200
+#>         mixed_inline 22.041 22.8700 39.241685 23.3425 24.0615 3071.723   200
+#>      mixed_container 25.341 26.4775 27.787200 26.9430 27.6275   58.096   200
 ggplot2::autoplot(mb_engines)
 ```
 
@@ -575,10 +551,10 @@ print(
   row.names = FALSE
 )
 #>     engine inline_us container_us delta_us delta_pct
-#>       base      6.37        15.48     9.11     143.0
-#>        chk     27.92        33.30     5.38      19.3
-#>  checkmate     55.55        60.90     5.35       9.6
-#>      mixed     24.99        30.04     5.05      20.2
+#>       base      6.05        13.83     7.78     128.5
+#>        chk     25.72        29.34     3.62      14.1
+#>  checkmate     52.02        55.29     3.27       6.3
+#>      mixed     23.34        26.94     3.60      15.4
 ```
 
 Two patterns appear in the last plot. The **engine** sets the vertical
