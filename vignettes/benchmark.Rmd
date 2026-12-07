@@ -329,21 +329,11 @@ f_mixed_container <- make_fit(quote({
   validate_mixed()
   arg_1 + arg_2
 }))
-
-# Two idiomatic ways of consuming the list returned by a validator.
-f_base_used <- make_fit(quote({
-  args <- validate_base()
-  args$arg_1 + args$arg_2
-}))
-f_base_writeback <- make_fit(quote({
-  list2env(validate_base(), envir = environment())
-  arg_1 + arg_2
-}))
-f_chk_writeback <- make_fit(quote({
-  list2env(validate_chk(), envir = environment())
-  arg_1 + arg_2
-}))
 ```
+
+A validator writes any normalised values straight back into the calling
+frame, so the function body keeps using plain `arg_1`, `arg_2`. There is no
+list to unpack.
 
 ### 1. Is the container overhead still visible?
 
@@ -355,8 +345,6 @@ mb_overhead <- microbenchmark(
   no_check = do.call(f_none, heavy_args),
   base_inline = do.call(f_base_inline, heavy_args),
   base_container = do.call(f_base_container, heavy_args),
-  base_container_used = do.call(f_base_used, heavy_args),
-  base_container_writeback = do.call(f_base_writeback, heavy_args),
   times = bm_times,
   unit = "us"
 )
@@ -371,11 +359,12 @@ What the plot shows:
 * The gap between `base_inline` and `base_container` is the container's
   *fixed* cost. It comes from listing the caller's frame, forcing every
   promise, creating a child environment, re-binding all 12 arguments there,
-  and reading them back into a named list. Crucially, it scales with the
-  **number of bindings in the frame**, not with the number of assertions in
-  the rule block.
-* `base_container_used` and `base_container_writeback` add only list indexing
-  and one more round of assignments; they do not pay for a second container.
+  and scanning for changed bindings to write back into the caller. Crucially,
+  it scales with the **number of bindings in the frame**, not with the number
+  of assertions in the rule block.
+* The rules here only check values, so nothing is written back. A validator
+  that normalises a value writes it back in place, without building a result
+  list or asking the caller to unpack one.
 * The distributions are right-skewed with occasional GC/JIT outliers, which is
   why the median (not the mean) is the useful statistic, and why
   `autoplot()` is drawn on a log axis.
@@ -424,7 +413,6 @@ mb_chk <- microbenchmark(
   base_inline = do.call(f_base_inline, heavy_args),
   chk_inline = do.call(f_chk_inline, heavy_args),
   chk_container = do.call(f_chk_container, heavy_args),
-  chk_container_writeback = do.call(f_chk_writeback, heavy_args),
   times = bm_times,
   unit = "us"
 )
@@ -447,9 +435,8 @@ involved. The phenomena are:
   inside it. Because `chk_inline` is now much larger, the *relative* gap
   collapses. This is the sense in which the container overhead becomes
   negligible under heavy validation.
-* `chk_container_writeback` illustrates the second documented pattern
-  (`list2env()`). Writing the returned list back costs O(number of formals),
-  the same order as building the list in the first place.
+* All `chk` checks are read-only, so the validator leaves the caller's
+  bindings untouched; normalised values would be written back in place.
 
 ### 3. `checkmate` on its own
 

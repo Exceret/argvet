@@ -17,7 +17,8 @@ coverage](https://codecov.io/gh/Exceret/argvet/graph/badge.svg)](https://app.cod
 in as many functions as you like. The block runs in the *calling
 function’s* frame, so it sees the arguments exactly as the function
 received them, and anything it normalises (trimming, coercing,
-defaulting) comes back as a named list.
+defaulting) is written straight back into that frame, so the function
+body keeps using plain variables.
 
 ## Installation
 
@@ -25,7 +26,17 @@ You can install the development version of argvet from
 [GitHub](https://github.com/) with:
 
 ``` r
-# install.packages("pak")
+if (!requireNamespace("pak")) {
+  install.packages(
+    "pak",
+    repos = sprintf(
+      "https://r-lib.github.io/p/pak/stable/%s/%s/%s",
+      .Platform$pkgType,
+      R.Version()$os,
+      R.Version()$arch
+    )
+  )
+}
 pak::pak("Exceret/argvet")
 ```
 
@@ -132,6 +143,25 @@ fit_v2("my_model", threads = 4L, arg_1 = 1, arg_2 = 2, arg_3 = 3, arg_4 = 4)
 ```
 
 ``` r
+check_fit
+#> [34m<Argvet>[39m
+#> [34mExpression[39m
+#> {
+#>     rlang::]8;;x-r-help:rlang::check_dots_emptycheck_dots_empty]8;;()
+#>     rlang::]8;;x-r-help:rlang::check_stringcheck_string]8;;(name)
+#>     rlang::]8;;x-r-help:rlang::check_number_decimalcheck_number_decimal]8;;(arg_1)
+#>     rlang::]8;;x-r-help:rlang::check_number_decimalcheck_number_decimal]8;;(arg_2)
+#>     rlang::]8;;x-r-help:rlang::check_number_decimalcheck_number_decimal]8;;(arg_3)
+#>     rlang::]8;;x-r-help:rlang::check_number_decimalcheck_number_decimal]8;;(arg_4)
+#>     rlang::]8;;x-r-help:rlang::check_number_decimalcheck_number_decimal]8;;(threads, lower = 1, upper = 64)
+#>     if (!]8;;x-r-help:base::is.integeris.integer]8;;(threads)) {
+#>         rlang::]8;;x-r-help:rlang::abortabort]8;;("`threads` must be an integer.")
+#>     }
+#> }
+#> [34mWriteback:[39m TRUE
+```
+
+``` r
 # This will fail because there is an extra argument.
 fit_v2(
   "my_model",
@@ -226,9 +256,10 @@ v <- make_arg_validator(
 )
 f <- \(x = 1, y = 2) {
   v()
-  invisible(x + y)
+  message("f() called, x + y = ", x + y)
 }
 f()
+#> f() called, x + y = 3
 ```
 
 ``` r
@@ -238,22 +269,23 @@ expr_need_writback(quote(x <- as.numeric(x)))
 
 ``` r
 v <- make_arg_validator(
-  x <- as.numeric(x),
+  x <- as.numeric(x) * 2,
   writeback = FALSE
 )
-#> Warning: ✖ The `writeback` argument is set to FALSE, but the expression may write back to the caller's frame. This option is forced to TRUE.
+#> Warning: ✖ The expression may write back to the caller's frame, so the fast path (`writeback = FALSE`) is disabled.
 f <- \(x = 1) {
   v()
-  invisible(x)
+  message("f() called, x = ", x)
 }
-f()
+f() # x is multiplied by 2
+#> f() called, x = 2
 ```
 
 ## Deps
 
 ``` r
 pak::local_deps_tree()
-# local::. 0.0.1 [new][bld]                                                 
+# local::. 0.0.2 [new][bld]
 # └─rlang 1.3.0 [new][bld][cmp]
 
 # Key:  [new] new | [bld] build | [cmp] compile

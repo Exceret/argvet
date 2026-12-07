@@ -4,14 +4,15 @@ Version: 0.0.2
 Authors@R: 
     person("Yuxi", "Yang", , "15364051195@163.com", role = c("aut", "cre"))
 Description: Builds validator functions from a block of code. When called,
-    a validator collects the arguments and local variables of the calling
-    function, evaluates the block in a child environment, and returns the
-    possibly normalised values as a named list. Validation logic can be
+    a validator evaluates the block against the calling function's arguments
+    and writes any changed values back into that frame, so callers keep
+    using plain variables with no list to unpack. Validation logic can be
     defined once and shared across many functions.
 License: Apache License (>= 2)
 Suggests: 
     checkmate,
     chk,
+    cli,
     ggplot2,
     knitr,
     microbenchmark,

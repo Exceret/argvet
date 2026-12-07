@@ -31,14 +31,25 @@ knitr::opts_chunk$set(
 **argvet** lets you write an argument-checking block once and reuse it in as
 many functions as you like. The block runs in the *calling function's* frame,
 so it sees the arguments exactly as the function received them, and anything it
-normalises (trimming, coercing, defaulting) comes back as a named list.
+normalises (trimming, coercing, defaulting) is written straight back into that
+frame, so the function body keeps using plain variables.
 
 ## Installation
 
 You can install the development version of argvet from [GitHub](https://github.com/) with:
 
-``` r
-# install.packages("pak")
+```r
+if (!requireNamespace("pak")) {
+  install.packages(
+    "pak",
+    repos = sprintf(
+      "https://r-lib.github.io/p/pak/stable/%s/%s/%s",
+      .Platform$pkgType,
+      R.Version()$os,
+      R.Version()$arch
+    )
+  )
+}
 pak::pak("Exceret/argvet")
 ```
 
@@ -139,6 +150,10 @@ fit_v2("my_model", threads = 4L, arg_1 = 1, arg_2 = 2, arg_3 = 3, arg_4 = 4)
 ```
 
 ```{r}
+check_fit
+```
+
+```{r}
 # This will fail because there is an extra argument.
 fit_v2(
   "my_model",
@@ -217,7 +232,7 @@ v <- make_arg_validator(
 )
 f <- \(x = 1, y = 2) {
   v()
-  invisible(x + y)
+  message("f() called, x + y = ", x + y)
 }
 f()
 ```
@@ -228,21 +243,22 @@ expr_need_writback(quote(x <- as.numeric(x)))
 
 ```{r}
 v <- make_arg_validator(
-  x <- as.numeric(x),
+  x <- as.numeric(x) * 2,
   writeback = FALSE
 )
 f <- \(x = 1) {
   v()
-  invisible(x)
+  message("f() called, x = ", x)
 }
-f()
+f() # x is multiplied by 2
 ```
 
 ## Deps
 
-```r
+```{r}
+#| eval = FALSE
 pak::local_deps_tree()
-# local::. 0.0.1 [new][bld]                                                 
+# local::. 0.0.2 [new][bld]
 # └─rlang 1.3.0 [new][bld][cmp]
 
 # Key:  [new] new | [bld] build | [cmp] compile

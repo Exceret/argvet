@@ -36,5 +36,5 @@ expr_need_writback(quote(x <- as.numeric(x)))
 expr_need_writback(quote(base::assign("x", 1)))
 }
 \seealso{
-\code{\link[=call_name]{call_name()}}, \code{\link{WRITEBACK_OPS}}
+\code{\link[=call_name]{call_name()}}
 }

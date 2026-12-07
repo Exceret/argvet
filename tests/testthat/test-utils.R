@@ -8,16 +8,6 @@ test_that("call_name() resolves symbols and namespaced calls", {
   expect_null(call_name(NULL))
 })
 
-test_that("expr_need_writback() covers every WRITEBACK_OPS entry", {
-  for (op in WRITEBACK_OPS) {
-    call <- as.call(list(as.name(op), 1))
-    expect_true(expr_need_writback(call), info = op)
-  }
-
-  expect_false(expr_need_writback(quote(x + y)))
-  expect_false(expr_need_writback(quote(base::is.numeric(x))))
-})
-
 test_that("expr_need_writback() walks calls, pairlists, expressions and lists", {
   expect_true(expr_need_writback(quote(if (x) y <- 1)))
   expect_true(expr_need_writback(quote(f()(x <- 1))))

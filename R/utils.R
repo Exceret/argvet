@@ -52,7 +52,7 @@ call_name <- function(head) {
 #'   the safe path must be used, `FALSE` when it is read-only within the
 #'   expression itself.
 #'
-#' @seealso [`call_name()`], [`WRITEBACK_OPS`]
+#' @seealso [`call_name()`]
 #'
 #' @export
 #'
@@ -64,34 +64,24 @@ expr_need_writback <- function(expr) {
   .Call(C_expr_need_writback, expr)
 }
 
-#' Calls That May Write Back to the Evaluation Frame
-#'
-#' A character vector of call names that the writeback scan treats as
-#' potentially mutating, or as able to hide a mutation from a syntactic scan.
-#' Anything absent from this vector is treated as read-only *within the
-#' expression itself*. The same table is compiled into `src/utils.c`; the two
-#' copies must stay in sync.
-#'
-#' @format A character vector of call names.
-#'
-#' @seealso [`expr_need_writback()`]
+#' Print Method for Argvet Validators
+#' @param x A validator function created by [`make_arg_validator()`].
+#' @param ... not used.
+#' @return invisible(TRUE)
+#' @examples
+#' v <- make_arg_validator({stopifnot(x = 1)})
+#' print(v)
 #'
 #' @export
-#'
-#' @examples
-#' WRITEBACK_OPS
-# fmt: table
-WRITEBACK_OPS <- c(
-  "<-"           , "="             , "<<-"               ,
-  "->"           , "->>"           , ":="                ,
-  "assign"       , "rm"            , "remove"            ,
-  "list2env"     , "delayedAssign" , "makeActiveBinding" ,
-  "lockBinding"  , "unlockBinding" , "environment<-"     ,
-  "parent.env<-" , "attach"        , "detach"            ,
-  "eval"         , "evalq"         , "eval.parent"       ,
-  "eval_tidy"    , "eval_bare"     , "inject"            ,
-  "exec"         , "do.call"       , "parse"             ,
-  "source"       , "sys.source"    , "local"             ,
-  "get"          , "get0"          , "match.fun"         ,
-  "for"
-)
+print.Argvet <- function(x, ...) {
+  message("\033[34m<Argvet>\033[39m")
+  message("\033[34mExpression\033[39m")
+  if (rlang::is_installed("cli")) {
+    cli::cli_code(rlang::expr_text(attr(x, "expr")))
+  } else {
+    rlang::expr_print(attr(x, "expr"))
+  }
+  message("\033[34mWriteback:\033[39m ", attr(x, "writeback"))
+
+  invisible(TRUE)
+}
