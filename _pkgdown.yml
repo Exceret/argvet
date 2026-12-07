@@ -15,12 +15,12 @@ reference:
   desc: Build a reusable validator from a block of validation code.
   contents:
   - make_arg_validator
+  - print.Argvet
 - title: Writeback helpers
   desc: Inspect whether an expression may modify the frame it runs in.
   contents:
   - expr_need_writback
   - call_name
-  - WRITEBACK_OPS
 
 articles:
 - title: Articles

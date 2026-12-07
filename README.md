@@ -144,21 +144,21 @@ fit_v2("my_model", threads = 4L, arg_1 = 1, arg_2 = 2, arg_3 = 3, arg_4 = 4)
 
 ``` r
 check_fit
-#> [34m<Argvet>[39m
-#> [34mExpression[39m
-#> {
-#>     rlang::]8;;x-r-help:rlang::check_dots_emptycheck_dots_empty]8;;()
-#>     rlang::]8;;x-r-help:rlang::check_stringcheck_string]8;;(name)
-#>     rlang::]8;;x-r-help:rlang::check_number_decimalcheck_number_decimal]8;;(arg_1)
-#>     rlang::]8;;x-r-help:rlang::check_number_decimalcheck_number_decimal]8;;(arg_2)
-#>     rlang::]8;;x-r-help:rlang::check_number_decimalcheck_number_decimal]8;;(arg_3)
-#>     rlang::]8;;x-r-help:rlang::check_number_decimalcheck_number_decimal]8;;(arg_4)
-#>     rlang::]8;;x-r-help:rlang::check_number_decimalcheck_number_decimal]8;;(threads, lower = 1, upper = 64)
-#>     if (!]8;;x-r-help:base::is.integeris.integer]8;;(threads)) {
-#>         rlang::]8;;x-r-help:rlang::abortabort]8;;("`threads` must be an integer.")
-#>     }
-#> }
-#> [34mWriteback:[39m TRUE
+# <Argvet>
+# Expression
+# {
+#     rlang::check_dots_empty()
+#     rlang::check_string(name)
+#     rlang::check_number_decimal(arg_1)
+#     rlang::check_number_decimal(arg_2)
+#     rlang::check_number_decimal(arg_3)
+#     rlang::check_number_decimal(arg_4)
+#     rlang::check_number_decimal(threads, lower = 1, upper = 64)
+#     if (!is.integer(threads)) {
+#         rlang::abort("`threads` must be an integer.")
+#     }
+# }
+# Writeback: TRUE
 ```
 
 ``` r
