@@ -7,7 +7,7 @@
 ## Citation
 
 Source:
-[`DESCRIPTION`](https://github.com/Exceret/argvet/blob/main/DESCRIPTION)
+[`DESCRIPTION`](https://github.com/Exceret/argvet/blob/v0.0.2/DESCRIPTION)
 
 Yang Y (2026). *argvet: Reusable Argument Validators Evaluated in the
 Caller's Frame*. R package version 0.0.2,
