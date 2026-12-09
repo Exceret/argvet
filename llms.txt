@@ -176,12 +176,15 @@ same arguments. No arguments need to be passed to the validator
 function.
 
 **Note**: A limitation of `argvet` is that
-``` rlang::last_error()``rlang::last_trace() ``` can’t be used in
-`argvet` because it is not in the calling frame.
+[`rlang::last_error()`](https://rlang.r-lib.org/reference/last_error.html),
+[`rlang::last_trace()`](https://rlang.r-lib.org/reference/last_error.html)
+&
+[`rlang::trace_back()`](https://rlang.r-lib.org/reference/trace_back.html)
+can’t be used in `argvet` because it is not in the calling frame.
 
 ------------------------------------------------------------------------
 
-**Other packages helps checking is compatible with `argvet`.**
+### Other packages helps checking is compatible with `argvet`
 
 Here are some examples using
 [chk](https://github.com/poissonconsulting/chk) and
@@ -262,7 +265,7 @@ f()
 
 ``` r
 
-expr_need_writback(quote(x <- as.numeric(x)))
+expr_need_writback(quote(x <- as.numeric(x) * 2))
 #> [1] TRUE
 ```
 
@@ -279,6 +282,37 @@ f <- \(x = 1) {
 }
 f() # x is multiplied by 2
 #> f() called, x = 2
+```
+
+## Traceback
+
+If you want to see the traceback, you can use
+[`base::traceback()`](https://rdrr.io/r/base/traceback.html), but it
+will not show the argument validator function calling process. As far as
+I know, [Ark](https://github.com/posit-dev/ark) can show the full
+traceback, as shown below:
+
+``` r
+
+v <- make_arg_validator(
+  rlang::check_bool(verbose),
+  writeback = FALSE
+)
+f <- \(verbose = TRUE) {
+  v()
+  if (verbose) {
+    cli::cli_alert_info("`verbose` is TRUE")
+  }
+}
+f(1)
+# Error in `f()`:
+# ! `verbose` must be `TRUE` or `FALSE`, not the number 1.
+#     ▆
+#  1. └─global f(verbose = 1)
+#  2.   ├─argvet (local) v()
+#  3.   └─rlang::check_bool(verbose)
+#  4.     └─rlang::stop_input_type(...)
+#  5.       └─rlang::abort(message, ..., call = call, arg = arg)
 ```
 
 ## Deps

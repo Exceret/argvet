@@ -62,9 +62,9 @@ stats <- microbenchmark(
 print(stats)
 #> Unit: nanoseconds
 #>             expr  min     lq    mean median     uq   max neval
-#>  argvet_included 5659 6054.0 6627.39 6229.5 6479.5 29334   100
-#>  argvet_excluded 3005 3244.5 3793.60 3345.0 3540.5 41412   100
-#>     direct_check  681  771.5  907.25  816.5  936.5  4888   100
+#>  argvet_included 7714 7954.5 8433.18 8070.5 8310.5 20869   100
+#>  argvet_excluded 3887 4093.0 4623.15 4218.0 4353.0 25318   100
+#>     direct_check  921 1027.0 1143.78 1102.5 1162.0  3216   100
 ```
 
 ``` r
@@ -349,10 +349,10 @@ mb_overhead <- microbenchmark(
 )
 print(mb_overhead)
 #> Unit: microseconds
-#>            expr    min     lq       mean median      uq       max neval
-#>        no_check  2.013  2.464   2.871725  2.714  3.1150     6.069   200
-#>     base_inline  6.550  7.065 112.676855  7.411  7.7915 20960.452   200
-#>  base_container 15.573 16.259  17.822870 16.870 18.6625    43.094   200
+#>            expr    min      lq       mean median      uq       max neval
+#>        no_check  2.745  3.1370   3.407255  3.316  3.6120     6.782   200
+#>     base_inline  8.396  8.8465 151.910875  9.062  9.4375 28459.424   200
+#>  base_container 20.508 21.1500  22.371195 21.576 22.6975    42.800   200
 ggplot2::autoplot(mb_overhead)
 ```
 
@@ -390,13 +390,13 @@ cat(sprintf(
   m[["base_inline"]],
   m[["base_container"]]
 ))
-#> no checks: 2.71 us | inline: 7.41 us | container: 16.87 us
+#> no checks: 3.32 us | inline: 9.06 us | container: 21.58 us
 cat(sprintf(
   "container - inline = %+.2f us (%+.1f%% of the inline median)\n",
   delta,
   100 * delta / m[["base_inline"]]
 ))
-#> container - inline = +9.46 us (+127.6% of the inline median)
+#> container - inline = +12.51 us (+138.1% of the inline median)
 p <- wilcox.test(
   mb_overhead$time[mb_overhead$expr == "base_container"],
   mb_overhead$time[mb_overhead$expr == "base_inline"]
@@ -426,10 +426,10 @@ mb_chk <- microbenchmark(
 )
 print(mb_chk)
 #> Unit: microseconds
-#>           expr    min      lq      mean  median      uq      max neval
-#>    base_inline  6.620  7.2455  7.738515  7.4510  7.7570   21.482   200
-#>     chk_inline 31.967 33.1340 75.017840 33.5800 34.1355 4900.672   200
-#>  chk_container 37.796 38.8675 40.320390 39.3685 40.0190   64.045   200
+#>           expr    min      lq     mean  median      uq      max neval
+#>    base_inline  8.527  9.1370  9.76768  9.6080  9.8385   24.225   200
+#>     chk_inline 43.160 44.2575 97.37225 44.7335 45.2645 6692.484   200
+#>  chk_container 51.476 52.6180 54.16396 53.1140 53.9060   76.733   200
 ggplot2::autoplot(mb_chk)
 ```
 
@@ -469,12 +469,12 @@ mb_checkmate <- microbenchmark(
 )
 print(mb_checkmate)
 #> Unit: microseconds
-#>                 expr     min       lq       mean   median       uq      max
-#>          base_inline   6.600   7.9465   8.916355   8.3980   9.0230   21.191
-#>     checkmate_inline  66.909  70.2690 118.174210  72.8680  76.3735 4746.654
-#>     checkmate_assert 103.714 109.8480 155.389755 113.0975 118.0750 7584.940
-#>    checkmate_qassert  27.911  29.6790  84.726825  30.6855  31.9070 6906.475
-#>  checkmate_container  70.334  75.1060  79.305965  77.7955  80.6395  143.974
+#>                 expr     min       lq      mean   median       uq       max
+#>          base_inline   8.777  10.1840  10.99119  10.7950  11.3915    21.239
+#>     checkmate_inline  86.992  90.9295 144.97590  93.6795  96.0395  6861.959
+#>     checkmate_assert 137.667 144.0635 204.68587 147.9460 152.8405 10605.442
+#>    checkmate_qassert  37.230  39.4340 104.91691  40.6010  41.5520  7476.355
+#>  checkmate_container  94.927  99.0450 102.73735 102.0250 104.1495   118.060
 #>  neval
 #>    200
 #>    200
@@ -526,14 +526,14 @@ mb_engines <- microbenchmark(
 print(mb_engines)
 #> Unit: microseconds
 #>                 expr    min      lq      mean  median      uq      max neval
-#>          base_inline  6.660  7.3610   8.11477  7.6810  8.2020   33.630   200
-#>       base_container 15.904 16.8650  18.52869 17.8365 19.0030   39.058   200
-#>           chk_inline 32.147 33.2495  35.44508 34.0655 35.4720   66.649   200
-#>        chk_container 37.175 39.0075  41.37844 39.6785 40.6410  184.223   200
-#>     checkmate_inline 64.545 66.5890  69.53014 67.7200 69.3180  138.606   200
-#>  checkmate_container 69.633 71.5710 104.99448 72.9835 75.7170 6036.125   200
-#>         mixed_inline 28.453 29.8945  50.34183 30.5700 31.7375 3814.503   200
-#>      mixed_container 33.309 34.7920  36.54314 35.4275 36.5845   63.194   200
+#>          base_inline  8.656  9.7180  10.52795 10.0590 10.5200   36.417   200
+#>       base_container 20.999 23.3590  24.73213 23.9950 24.7815   69.439   200
+#>           chk_inline 42.910 44.9940  47.33631 46.4360 47.6440   93.714   200
+#>        chk_container 51.235 53.3545  55.91501 54.3560 55.6440  150.080   200
+#>     checkmate_inline 84.688 87.4085  90.38971 88.4350 89.9875  150.721   200
+#>  checkmate_container 92.894 95.2325 129.90115 96.4655 99.4905 6240.891   200
+#>         mixed_inline 38.111 40.1550  67.44186 41.0315 42.5290 5076.990   200
+#>      mixed_container 45.545 47.6790  50.23466 48.5210 49.9490  106.879   200
 ggplot2::autoplot(mb_engines)
 ```
 
@@ -557,10 +557,10 @@ print(
   row.names = FALSE
 )
 #>     engine inline_us container_us delta_us delta_pct
-#>       base      7.68        17.84    10.16     132.2
-#>        chk     34.07        39.68     5.61      16.5
-#>  checkmate     67.72        72.98     5.26       7.8
-#>      mixed     30.57        35.43     4.86      15.9
+#>       base     10.06        24.00    13.94     138.5
+#>        chk     46.44        54.36     7.92      17.1
+#>  checkmate     88.44        96.47     8.03       9.1
+#>      mixed     41.03        48.52     7.49      18.3
 ```
 
 Two patterns appear in the last plot. The **engine** sets the vertical
